@@ -107,6 +107,12 @@ class Settings(BaseSettings):
     KEYCLOAK_ADMIN_USERNAME: str = "admin"
     KEYCLOAK_ADMIN_PASSWORD: str = "admin"
 
+    # Admin dashboard at /admin/users (manage every user, like PriceIQ's).
+    # Protected by HTTP Basic Auth with these credentials; while the password
+    # is empty the dashboard is switched off.
+    ADMIN_USERNAME: str = "admin"
+    ADMIN_PASSWORD: str = ""
+
     POSTGRES_URL: str = ""
 
     # Sensors (sensor-hub gateway + Traccar GPS server). See sensor-hub/README.md.
