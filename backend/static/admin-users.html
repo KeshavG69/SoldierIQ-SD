@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>SoldierIQ — Admin</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117; --panel: #1a1d27; --panel-2: #12141f; --line: #2d3148; --line-2: #1e2235;
+      --text: #e2e8f0; --text-2: #cbd5e1; --muted: #94a3b8; --faint: #64748b;
+      --accent: #B2AA7D; --accent-hover: #c4bd93; --accent-ink: #14170D;
+      --green: #34d399; --blue: #60a5fa; --amber: #fbbf24; --red: #f87171;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    button { font-family: inherit; }
+
+    /* ── Header ── */
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+      padding: 0 32px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .logo { font-size: 18px; font-weight: 700; color: #fff; letter-spacing: -0.3px; }
+    .logo span { color: var(--accent); }
+    .badge {
+      font-size: 11px; font-weight: 600;
+      background: #B2AA7D20; color: var(--accent); border: 1px solid #B2AA7D40;
+      border-radius: 4px; padding: 2px 8px; margin-left: 10px;
+    }
+    .last-updated { font-size: 12px; color: var(--faint); }
+
+    /* ── Main ── */
+    main { max-width: 1280px; margin: 0 auto; padding: 32px 24px; }
+
+    /* ── Stats row ── */
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+    .stat-card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px; }
+    .stat-label { font-size: 12px; color: var(--faint); font-weight: 500; text-transform: uppercase; letter-spacing: 0.6px; }
+    .stat-value { font-size: 28px; font-weight: 700; color: #fff; margin-top: 6px; }
+    .stat-value.green { color: var(--green); }
+    .stat-value.blue  { color: var(--blue); }
+    .stat-value.amber { color: var(--amber); }
+
+    /* ── Toolbar ── */
+    .toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+    .search-wrap { position: relative; flex: 1; min-width: 200px; max-width: 340px; }
+    .search-wrap input {
+      width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+      padding: 8px 12px 8px 36px; font-size: 13px; color: var(--text); outline: none; transition: border-color .15s;
+    }
+    .search-wrap input:focus { border-color: var(--accent); }
+    .search-wrap svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--faint); }
+    select, .field input {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+      padding: 8px 12px; font-size: 13px; color: var(--text); outline: none;
+    }
+    select { cursor: pointer; }
+    select:focus, .field input:focus { border-color: var(--accent); }
+    .toolbar-right { margin-left: auto; display: flex; gap: 8px; }
+    .btn {
+      background: var(--accent); border: none; border-radius: 8px; padding: 8px 18px;
+      font-size: 13px; font-weight: 600; color: var(--accent-ink); cursor: pointer; transition: background .15s;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn:disabled { opacity: .6; cursor: default; }
+    .btn.ghost { background: var(--line-2); color: var(--text-2); border: 1px solid var(--line); }
+    .btn.ghost:hover { background: var(--line); }
+    .btn.danger { background: #7f1d1d30; color: var(--red); border: 1px solid #7f1d1d80; }
+    .btn.danger:hover { background: #7f1d1d55; }
+    .btn.small { padding: 5px 12px; font-size: 12px; }
+
+    /* ── Table ── */
+    .table-wrap { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead { background: var(--panel-2); }
+    th {
+      padding: 12px 16px; text-align: left; font-size: 11px; font-weight: 600; color: var(--faint);
+      text-transform: uppercase; letter-spacing: 0.6px; white-space: nowrap; cursor: pointer; user-select: none;
+    }
+    th.nosort { cursor: default; }
+    th:hover:not(.nosort) { color: var(--muted); }
+    th.sorted { color: var(--accent); }
+    th .sort-icon { margin-left: 4px; opacity: .5; }
+    th.sorted .sort-icon { opacity: 1; }
+    tbody tr { border-top: 1px solid var(--line-2); transition: background .1s; }
+    tbody tr:hover { background: var(--line-2); }
+    td { padding: 13px 16px; color: var(--text-2); vertical-align: middle; }
+    td.name { color: #f1f5f9; font-weight: 500; }
+    td.name small { display: block; color: var(--faint); font-weight: 400; font-size: 11px; margin-top: 2px; }
+    td.email { color: var(--muted); font-family: monospace; font-size: 12px; }
+    td.date { color: var(--muted); white-space: nowrap; font-size: 12px; }
+    td.more { color: var(--faint); font-size: 11px; }
+
+    .pill { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; border-radius: 4px; padding: 2px 8px; white-space: nowrap; }
+    .pill.admin        { background: #B2AA7D20; color: var(--accent); border: 1px solid #B2AA7D30; }
+    .pill.system_owner { background: #1d4ed820; color: var(--blue); border: 1px solid #1d4ed830; }
+    .pill.user, .pill.none { background: #0f172a; color: var(--faint); border: 1px solid #1e293b; }
+    .pill.active   { background: #05966920; color: var(--green); border: 1px solid #05966930; }
+    .pill.disabled { background: #7f1d1d20; color: var(--red); border: 1px solid #7f1d1d30; }
+
+    /* ── Loading / empty ── */
+    .state-row td { text-align: center; padding: 60px 16px; color: #475569; font-size: 14px; }
+    .spinner {
+      display: inline-block; width: 20px; height: 20px; border: 2px solid var(--line); border-top-color: var(--accent);
+      border-radius: 50%; animation: spin .6s linear infinite; margin-right: 8px; vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Pagination ── */
+    .pagination {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 14px 20px; border-top: 1px solid var(--line-2); font-size: 12px; color: var(--faint);
+    }
+    .page-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+    .page-btn { background: var(--line-2); border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; font-size: 12px; color: var(--text-2); cursor: pointer; }
+    .page-btn:hover:not(:disabled) { background: var(--line); }
+    .page-btn:disabled { opacity: .4; cursor: default; }
+    .page-btn.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+    /* ── Modal ── */
+    .overlay { position: fixed; inset: 0; background: #000a; display: none; align-items: flex-start; justify-content: center; padding: 48px 16px; overflow-y: auto; z-index: 50; }
+    .overlay.open { display: flex; }
+    .modal { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; width: 100%; max-width: 560px; }
+    .modal-head { padding: 18px 22px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .modal-head h2 { font-size: 16px; color: #fff; }
+    .modal-head p { font-size: 12px; color: var(--faint); margin-top: 3px; }
+    .close { background: none; border: none; color: var(--faint); font-size: 22px; line-height: 1; cursor: pointer; }
+    .close:hover { color: var(--text); }
+    .modal-body { padding: 20px 22px; display: grid; gap: 22px; }
+    .section-label { font-size: 11px; font-weight: 600; color: var(--faint); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field { display: grid; gap: 5px; }
+    .field span { font-size: 12px; color: var(--muted); }
+    .field input { width: 100%; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .row.end { justify-content: flex-end; }
+    .row input { flex: 1; min-width: 160px; }
+    .hint { font-size: 12px; color: var(--faint); margin-top: 8px; }
+    .org-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line-2); }
+    .org-row:first-child { border-top: none; }
+    .org-row .org-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+    .org-row select { padding: 5px 8px; font-size: 12px; }
+    .link-danger { background: none; border: none; color: var(--red); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .secret { background: #B2AA7D14; border: 1px solid #B2AA7D40; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+    .secret .lbl { font-size: 11px; color: var(--muted); }
+    .secret code { display: block; font-size: 15px; color: #fff; margin: 4px 0; word-break: break-all; }
+    .msg { font-size: 12px; border-radius: 8px; padding: 9px 12px; }
+    .msg.ok { background: #05966918; color: var(--green); }
+    .msg.err { background: #7f1d1d30; color: var(--red); }
+    .danger-zone { border: 1px solid #7f1d1d60; border-radius: 8px; padding: 14px; }
+
+    @media (max-width: 760px) {
+      header { padding: 0 16px; }
+      main { padding: 20px 16px; }
+      .stats { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .search-wrap { max-width: none; }
+      .toolbar-right { margin-left: 0; }
+      .grid2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div style="display:flex;align-items:center">
+    <span class="logo">Soldier<span>IQ</span></span>
+    <span class="badge">Admin</span>
+  </div>
+  <span class="last-updated" id="lastUpdated">—</span>
+</header>
+
+<main>
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat-card"><div class="stat-label">Total Users</div><div class="stat-value" id="statTotal">—</div></div>
+    <div class="stat-card"><div class="stat-label">Active Users</div><div class="stat-value green" id="statActive">—</div></div>
+    <div class="stat-card"><div class="stat-label">Organizations</div><div class="stat-value blue" id="statOrgs">—</div></div>
+    <div class="stat-card"><div class="stat-label">Org Admins</div><div class="stat-value amber" id="statAdmins">—</div></div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="search-wrap">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="text" id="searchInput" placeholder="Search name, email, username, org…" oninput="applyFilters()" />
+    </div>
+    <select id="roleFilter" onchange="applyFilters()">
+      <option value="">All roles</option>
+      <option value="admin">Admin</option>
+      <option value="system_owner">System Owner</option>
+      <option value="user">User</option>
+      <option value="none">No organization</option>
+    </select>
+    <select id="statusFilter" onchange="applyFilters()">
+      <option value="">All statuses</option>
+      <option value="active">Active</option>
+      <option value="disabled">Disabled</option>
+    </select>
+    <div class="toolbar-right">
+      <button class="btn ghost" id="refreshBtn" onclick="loadData()">↻ Refresh</button>
+      <button class="btn" onclick="openCreate()">+ New user</button>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrap">
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th onclick="sortBy('name')">Name <span class="sort-icon" id="sort-name">↕</span></th>
+            <th onclick="sortBy('email')">Email <span class="sort-icon" id="sort-email">↕</span></th>
+            <th onclick="sortBy('org_name')">Organization <span class="sort-icon" id="sort-org_name">↕</span></th>
+            <th onclick="sortBy('role')">Role <span class="sort-icon" id="sort-role">↕</span></th>
+            <th onclick="sortBy('status')">Status <span class="sort-icon" id="sort-status">↕</span></th>
+            <th onclick="sortBy('created_at')">Joined <span class="sort-icon" id="sort-created_at">↕</span></th>
+            <th class="nosort"></th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr class="state-row"><td colspan="7"><span class="spinner"></span>Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pagination">
+      <span id="pageInfo">—</span>
+      <div class="page-btns" id="pageBtns"></div>
+    </div>
+  </div>
+</main>
+
+<!-- Manage / create dialog -->
+<div class="overlay" id="overlay" onclick="if (event.target === this) closeModal()">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <div><h2 id="modalTitle">—</h2><p id="modalSub"></p></div>
+      <button class="close" onclick="closeModal()" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+  const PAGE_SIZE = 25;
+  const ROLE_LABEL = { admin: 'Admin', system_owner: 'System Owner', user: 'User', none: 'No org' };
+  const ROLE_RANK = { admin: 3, system_owner: 2, user: 1, none: 0 };
+  let allUsers = [];
+  let filtered = [];
+  let sortCol = 'created_at';
+  let sortAsc = false;
+  let page = 0;
+  let current = null;       // user open in the dialog
+  let dirty = false;        // something changed → reload the table on close
+
+  // ───────────────────────── API
+  async function api(method, path, body) {
+    const res = await fetch(location.origin + '/admin/api/users' + path, {
+      method,
+      headers: body ? { 'Content-Type': 'application/json' } : {},
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    let data = null;
+    try { data = await res.json(); } catch (_) {}
+    if (!res.ok) {
+      let d = data && data.detail;
+      if (Array.isArray(d)) d = d.map(x => x.msg).join('; ');
+      throw new Error(d || res.statusText || ('HTTP ' + res.status));
+    }
+    return data;
+  }
+
+  // ───────────────────────── Table
+  async function loadData() {
+    const btn = document.getElementById('refreshBtn');
+    btn.disabled = true;
+    btn.textContent = '↻ Loading…';
+    setTableState('loading');
+    try {
+      const data = await api('GET', '');
+      allUsers = data.users;
+      updateStats();
+      applyFilters(true);
+      document.getElementById('lastUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString();
+    } catch (e) {
+      setTableState('error', e.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '↻ Refresh';
+    }
+  }
+
+  function updateStats() {
+    const orgIds = new Set();
+    allUsers.forEach(u => u.organizations.forEach(o => orgIds.add(o.id)));
+    document.getElementById('statTotal').textContent = allUsers.length;
+    document.getElementById('statActive').textContent = allUsers.filter(u => u.status === 'active').length;
+    document.getElementById('statOrgs').textContent = orgIds.size;
+    document.getElementById('statAdmins').textContent = allUsers.filter(u => u.role === 'admin').length;
+  }
+
+  function applyFilters(keepPage) {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    const role = document.getElementById('roleFilter').value;
+    const status = document.getElementById('statusFilter').value;
+    filtered = allUsers.filter(u => {
+      if (q) {
+        const hay = [u.name, u.email, u.username, ...u.organizations.map(o => o.name)].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      if (role && u.role !== role) return false;
+      if (status && u.status !== status) return false;
+      return true;
+    });
+    sortData();
+    if (!keepPage) page = 0;
+    page = Math.min(page, Math.max(0, Math.ceil(filtered.length / PAGE_SIZE) - 1));
+    renderPage();
+  }
+
+  function sortBy(col) {
+    if (sortCol === col) { sortAsc = !sortAsc; }
+    else { sortCol = col; sortAsc = true; }
+    document.querySelectorAll('th').forEach(th => th.classList.remove('sorted'));
+    document.querySelectorAll('[id^="sort-"]').forEach(el => el.textContent = '↕');
+    const icon = document.getElementById('sort-' + col);
+    if (icon) { icon.textContent = sortAsc ? '↑' : '↓'; icon.closest('th').classList.add('sorted'); }
+    sortData();
+    page = 0;
+    renderPage();
+  }
+
+  function sortData() {
+    filtered.sort((a, b) => {
+      let va = a[sortCol] ?? '', vb = b[sortCol] ?? '';
+      if (sortCol === 'role') { va = ROLE_RANK[va] || 0; vb = ROLE_RANK[vb] || 0; }
+      else if (typeof va === 'string') { va = va.toLowerCase(); vb = String(vb).toLowerCase(); }
+      if (va < vb) return sortAsc ? -1 : 1;
+      if (va > vb) return sortAsc ? 1 : -1;
+      return 0;
+    });
+  }
+
+  function renderPage() {
+    const start = page * PAGE_SIZE;
+    const slice = filtered.slice(start, start + PAGE_SIZE);
+    const tbody = document.getElementById('tableBody');
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr class="state-row"><td colspan="7">No users match the current filters.</td></tr>';
+      document.getElementById('pageInfo').textContent = '0 users';
+      document.getElementById('pageBtns').innerHTML = '';
+      return;
+    }
+    tbody.innerHTML = slice.map(u => {
+      const extra = u.organizations.length > 1 ? ` <span class="more">+${u.organizations.length - 1}</span>` : '';
+      return `
+      <tr>
+        <td class="name">${esc(u.name)}<small>@${esc(u.username)}</small></td>
+        <td class="email">${esc(u.email)}</td>
+        <td>${esc(u.org_name)}${extra}</td>
+        <td><span class="pill ${esc(u.role)}">${esc(ROLE_LABEL[u.role] || u.role)}</span></td>
+        <td><span class="pill ${esc(u.status)}">${esc(u.status)}</span></td>
+        <td class="date">${fmtDate(u.created_at)}</td>
+        <td><button class="btn ghost small" onclick="openManage('${esc(u.id)}')">Manage</button></td>
+      </tr>`;
+    }).join('');
+
+    const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
+    document.getElementById('pageInfo').textContent =
+      `${start + 1}–${Math.min(start + PAGE_SIZE, filtered.length)} of ${filtered.length} users`;
+    document.getElementById('pageBtns').innerHTML = `
+      <button class="page-btn" onclick="goPage(${page - 1})" ${page === 0 ? 'disabled' : ''}>‹ Prev</button>
+      ${Array.from({ length: totalPages }, (_, i) =>
+        `<button class="page-btn${i === page ? ' active' : ''}" onclick="goPage(${i})">${i + 1}</button>`).join('')}
+      <button class="page-btn" onclick="goPage(${page + 1})" ${page >= totalPages - 1 ? 'disabled' : ''}>Next ›</button>`;
+  }
+
+  function goPage(p) { page = p; renderPage(); }
+
+  function setTableState(state, msg) {
+    const tbody = document.getElementById('tableBody');
+    if (state === 'loading')
+      tbody.innerHTML = '<tr class="state-row"><td colspan="7"><span class="spinner"></span>Loading…</td></tr>';
+    else if (state === 'error')
+      tbody.innerHTML = `<tr class="state-row"><td colspan="7">Error: ${esc(msg)}</td></tr>`;
+  }
+
+  // ───────────────────────── Dialog
+  const overlay = document.getElementById('overlay');
+  const body = document.getElementById('modalBody');
+
+  function openModal(title, sub) {
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalSub').textContent = sub || '';
+    overlay.classList.add('open');
+  }
+  function closeModal() {
+    overlay.classList.remove('open');
+    body.innerHTML = '';
+    current = null;
+    if (dirty) { dirty = false; loadData(); }
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && overlay.classList.contains('open')) closeModal(); });
+
+  function note(kind, text) {
+    const el = document.getElementById('modalMsg');
+    if (!el) return;
+    el.className = 'msg ' + kind;
+    el.textContent = text;
+    el.style.display = text ? 'block' : 'none';
+  }
+
+  function secretBlock(label, pw) {
+    return `<div class="secret"><div class="lbl">${esc(label)}</div><code id="secretPw">${esc(pw)}</code>
+      <div class="row" style="justify-content:space-between"><span class="lbl">Copy it now; it won't be shown again.</span>
+      <button class="btn ghost small" onclick="copySecret(this)">Copy</button></div></div>`;
+  }
+  function copySecret(btn) {
+    navigator.clipboard && navigator.clipboard.writeText(document.getElementById('secretPw').textContent);
+    btn.textContent = 'Copied';
+    setTimeout(() => (btn.textContent = 'Copy'), 1500);
+  }
+
+  async function act(btn, fn, okText) {
+    const old = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '…'; }
+    note('ok', '');
+    try {
+      await fn();
+      dirty = true;
+      if (okText) note('ok', okText);
+    } catch (e) {
+      note('err', e.message);
+    } finally {
+      if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = old; }
+    }
+  }
+
+  // Create
+  function openCreate() {
+    openModal('New user', 'They get their own organization, the same as signing up.');
+    body.innerHTML = `
+      <div id="modalMsg" class="msg" style="display:none"></div>
+      <form id="createForm" style="display:grid;gap:12px">
+        <div class="grid2">
+          <label class="field"><span>First name</span><input name="firstName" required></label>
+          <label class="field"><span>Last name</span><input name="lastName" required></label>
+        </div>
+        <label class="field"><span>Username</span><input name="username" required minlength="3" autocomplete="off"></label>
+        <label class="field"><span>Email</span><input name="email" type="email" required autocomplete="off"></label>
+        <label class="field"><span>Password</span><input name="password" autocomplete="off" placeholder="Leave empty to generate one"></label>
+        <div class="row end">
+          <button type="button" class="btn ghost" onclick="closeModal()">Cancel</button>
+          <button type="submit" class="btn" id="createBtn">Create user</button>
+        </div>
+      </form>`;
+    document.getElementById('createForm').onsubmit = (e) => {
+      e.preventDefault();
+      const f = Object.fromEntries(new FormData(e.target).entries());
+      if (!f.password) delete f.password;
+      act(document.getElementById('createBtn'), async () => {
+        const res = await api('POST', '', f);
+        body.innerHTML = `
+          <div class="msg ok">${esc(f.username)} can sign in now.</div>
+          ${res.password ? secretBlock('Their password', res.password) : ''}
+          <div class="row end"><button class="btn" onclick="closeModal()">Done</button></div>`;
+      });
+    };
+  }
+
+  // Manage
+  async function openManage(id, keepMsg) {
+    if (!keepMsg) {
+      openModal('Loading…', '');
+      body.innerHTML = '<div style="text-align:center;padding:30px"><span class="spinner"></span></div>';
+    }
+    try {
+      current = await api('GET', '/' + encodeURIComponent(id));
+    } catch (e) {
+      body.innerHTML = `<div class="msg err">${esc(e.message)}</div>`;
+      return;
+    }
+    renderManage();
+  }
+
+  function renderManage(secret) {
+    const u = current;
+    openModal(u.name, `@${u.username} · joined ${fmtDate(u.created_at)}`);
+    const orgs = u.organizations.length === 0
+      ? '<p class="hint" style="margin-top:0">Not in any organization, so they can\'t use the app.</p>'
+      : u.organizations.map(o => `
+          <div class="org-row">
+            <span class="org-name" title="${esc(o.name)}">${esc(o.name)}</span>
+            <select onchange="changeRole('${esc(o.id)}', this)">
+              ${['user', 'system_owner', 'admin'].map(r =>
+                `<option value="${r}" ${o.role === r ? 'selected' : ''}>${ROLE_LABEL[r]}</option>`).join('')}
+            </select>
+            <button class="link-danger" onclick="removeOrg('${esc(o.id)}', this)">Remove</button>
+          </div>`).join('');
+
+    body.innerHTML = `
+      <div id="modalMsg" class="msg" style="display:none"></div>
+
+      <div class="row">
+        <span class="pill ${u.status}">${u.status}</span>
+        <span class="pill ${u.email_verified ? 'active' : 'none'}">${u.email_verified ? 'email verified' : 'email unverified'}</span>
+      </div>
+
+      <section>
+        <div class="section-label">Profile</div>
+        <div style="display:grid;gap:10px">
+          <div class="grid2">
+            <label class="field"><span>First name</span><input id="pFirst" value="${esc(u.firstName)}"></label>
+            <label class="field"><span>Last name</span><input id="pLast" value="${esc(u.lastName)}"></label>
+          </div>
+          <label class="field"><span>Email</span><input id="pEmail" type="email" value="${esc(u.email)}"></label>
+          <div class="row end"><button class="btn ghost small" onclick="saveProfile(this)">Save profile</button></div>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-label">Password</div>
+        ${secret ? secretBlock('New password', secret) : ''}
+        <div class="row">
+          <input id="newPw" type="text" autocomplete="off" placeholder="Type a new password (8+ characters)" class="fieldlike">
+          <button class="btn ghost small" onclick="setPw(this)">Set password</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn ghost small" onclick="resetPw(this)">Reset: generate a new password</button>
+        </div>
+        <p class="hint">Either way they're signed out of every device.</p>
+      </section>
+
+      <section>
+        <div class="section-label">Sessions</div>
+        <div class="row" style="justify-content:space-between">
+          <span style="font-size:13px">${u.active_sessions === null ? 'Unknown' : u.active_sessions + ' active'}</span>
+          <button class="btn ghost small" onclick="signOut(this)" ${u.active_sessions === 0 ? 'disabled' : ''}>Sign out everywhere</button>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-label">Organizations (${u.organizations.length})</div>
+        ${orgs}
+      </section>
+
+      <section class="danger-zone">
+        <div class="section-label" style="color:var(--red)">Account</div>
+        <div class="row">
+          <button class="btn ${u.enabled ? 'danger' : ''} small" onclick="toggleEnabled(this)">${u.enabled ? 'Disable account' : 'Enable account'}</button>
+          <button class="btn danger small" onclick="deleteUser(this)">Delete permanently</button>
+        </div>
+        <p class="hint">Disabling is reversible. Deleting removes the login for good; their organizations and documents stay.</p>
+      </section>`;
+    // style the free-standing password input like the other fields
+    const pw = document.getElementById('newPw');
+    Object.assign(pw.style, { background: 'var(--panel-2)', border: '1px solid var(--line)', borderRadius: '8px', padding: '7px 12px', fontSize: '13px', color: 'var(--text)', outline: 'none' });
+  }
+
+  const uid = () => encodeURIComponent(current.id);
+
+  function saveProfile(btn) {
+    act(btn, async () => {
+      await api('PATCH', '/' + uid(), {
+        firstName: document.getElementById('pFirst').value,
+        lastName: document.getElementById('pLast').value,
+        email: document.getElementById('pEmail').value,
+      });
+      await openManage(current.id, true);
+    }, 'Profile saved.');
+  }
+
+  function setPw(btn) {
+    const pw = document.getElementById('newPw').value;
+    if (pw.length < 8) { note('err', 'Password must be at least 8 characters.'); return; }
+    act(btn, async () => {
+      await api('POST', '/' + uid() + '/password', { password: pw });
+      await openManage(current.id, true);
+    }, 'Password changed. They have been signed out everywhere.');
+  }
+
+  function resetPw(btn) {
+    if (!confirm(`Generate a new password for ${current.name}? Their current password stops working immediately.`)) return;
+    act(btn, async () => {
+      const res = await api('POST', '/' + uid() + '/password', {});
+      current = await api('GET', '/' + uid());
+      renderManage(res.password);
+    }, 'Password reset. They have been signed out everywhere.');
+  }
+
+  function signOut(btn) {
+    act(btn, async () => {
+      await api('POST', '/' + uid() + '/logout');
+      await openManage(current.id, true);
+    }, 'Signed out of all sessions.');
+  }
+
+  function changeRole(orgId, sel) {
+    act(null, async () => {
+      sel.disabled = true;
+      await api('POST', '/' + uid() + '/orgs/' + encodeURIComponent(orgId) + '/role', { role: sel.value });
+      await openManage(current.id, true);
+    }, 'Role updated.');
+  }
+
+  function removeOrg(orgId, btn) {
+    const org = current.organizations.find(o => o.id === orgId);
+    if (!confirm(`Remove ${current.name} from ${org ? org.name : 'this organization'}?`)) return;
+    act(btn, async () => {
+      await api('DELETE', '/' + uid() + '/orgs/' + encodeURIComponent(orgId));
+      await openManage(current.id, true);
+    }, 'Removed from organization.');
+  }
+
+  function toggleEnabled(btn) {
+    const enabling = !current.enabled;
+    if (!enabling && !confirm(`Disable ${current.name}? They'll be signed out and can't sign in until re-enabled.`)) return;
+    act(btn, async () => {
+      await api('PATCH', '/' + uid(), { enabled: enabling });
+      await openManage(current.id, true);
+    }, enabling ? 'Account enabled.' : 'Account disabled.');
+  }
+
+  function deleteUser(btn) {
+    const typed = prompt(`Permanently delete ${current.name}? This can't be undone.\n\nType the username "${current.username}" to confirm.`);
+    if (typed !== current.username) return;
+    act(btn, async () => {
+      await api('DELETE', '/' + uid());
+      dirty = true;
+      closeModal();
+    });
+  }
+
+  // ───────────────────────── utils
+  function fmtDate(ms) {
+    if (!ms) return '—';
+    return new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+  function esc(s) {
+    return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  // Initial sort indicator
+  document.getElementById('sort-created_at').textContent = '↓';
+  document.getElementById('sort-created_at').closest('th').classList.add('sorted');
+
+  loadData();
+</script>
+</body>
+</html>

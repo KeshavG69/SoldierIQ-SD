@@ -73,6 +73,40 @@ class UserInfoResponse(BaseModel):
     role: Optional[str] = None  # role in the active org: "admin" | "system_owner" | "user"
 
 
+# ==================== HELPERS ====================
+
+async def provision_account(
+    username: str, email: str, first_name: str, last_name: str, password: str
+) -> tuple[str, str, str]:
+    """Create a Keycloak user plus their personal organization (they're its
+    admin). Shared by public signup and the platform-admin "create user".
+    Returns (user_id, org_id, org_display_name); raises KeycloakOrgsError."""
+    orgs = get_orgs_client()
+    org_display_name = f"{first_name} {last_name}'s Organization"
+
+    # 1. Create the Keycloak user
+    user_id = await orgs.create_user(
+        username=username, email=email,
+        first_name=first_name, last_name=last_name, password=password,
+    )
+    logger.info(f"✅ User created: {username} ({user_id})")
+
+    # 2. Their personal organization (unique machine name + friendly display name)
+    org_machine_name = f"{username}-{user_id[:8]}".lower()
+    org_id = await orgs.create_org(name=org_machine_name, display_name=org_display_name)
+
+    # 3. Add as member and grant admin (manage-organization)
+    await orgs.add_member(org_id, user_id)
+    await orgs.make_admin(org_id, user_id)
+    # Register the System Owner custom role up front so it's ready the
+    # moment this admin invites one or promotes a member.
+    await orgs.ensure_org_role(
+        org_id, SYSTEM_OWNER_ROLE, "Can upload documents and see all organization documents"
+    )
+    logger.info(f"✅ Personal org {org_id} created; {username} is its admin")
+    return user_id, org_id, org_display_name
+
+
 # ==================== ENDPOINTS ====================
 
 @router.post("/signup", response_model=SignupResponse, status_code=status.HTTP_201_CREATED)
@@ -109,33 +143,14 @@ async def signup(user_data: SignupRequest):
             detail="User with this username or email already exists",
         )
 
-    org_display_name = f"{user_data.firstName} {user_data.lastName}'s Organization"
-
     try:
-        # 2. Create the Keycloak user
-        user_id = await orgs.create_user(
+        user_id, org_id, org_display_name = await provision_account(
             username=user_data.username,
             email=user_data.email,
             first_name=user_data.firstName,
             last_name=user_data.lastName,
             password=user_data.password,
         )
-        logger.info(f"✅ User created: {user_data.username} ({user_id})")
-
-        # 3. Create their personal organization (unique machine name + friendly display name)
-        org_machine_name = f"{user_data.username}-{user_id[:8]}".lower()
-        org_id = await orgs.create_org(name=org_machine_name, display_name=org_display_name)
-
-        # 4. Add as member and grant admin (manage-organization)
-        await orgs.add_member(org_id, user_id)
-        await orgs.make_admin(org_id, user_id)
-        # Register the System Owner custom role up front so it's ready the
-        # moment this admin invites one or promotes a member.
-        await orgs.ensure_org_role(
-            org_id, SYSTEM_OWNER_ROLE, "Can upload documents and see all organization documents"
-        )
-        logger.info(f"✅ Personal org {org_id} created; {user_data.username} is its admin")
-
     except KeycloakOrgsError as e:
         logger.error(f"❌ Signup failed: {e}")
         if e.status_code == 409:
